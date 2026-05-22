@@ -1,0 +1,273 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRẠM QUÉT ĐÓNG GÓI - KHO NHÀ MÁY</title>
+    <!-- Giao diện cao cấp tối ưu hóa cho màn hình cảm ứng di động và súng quét -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #121214;
+            color: #e2e8f0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        .card-custom {
+            background-color: #1e1e24;
+            border: 1px solid #2d2d39;
+            border-radius: 12px;
+        }
+
+        .status-badge {
+            font-size: 1.1rem;
+            padding: 8px 16px;
+        }
+
+        .table-dark-custom {
+            background-color: #1a1a20;
+            border: 1px solid #2d2d39;
+        }
+
+            .table-dark-custom th {
+                background-color: #252530;
+                color: #ffc107;
+                font-weight: 600;
+            }
+        /* Hiệu ứng nhấp nháy đèn báo trạng thái */
+        .pulse-green {
+            animation: pulse-animation 2s infinite;
+        }
+
+        @keyframes pulse-animation {
+            0% {
+                box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(25, 135, 84, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(25, 135, 84, 0);
+            }
+        }
+    </style>
+</head>
+<body class="py-4">
+
+    <div class="container-fluid" style="max-width: 1200px;">
+        <!-- Header chính của trạm -->
+        <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom border-secondary">
+            <h2 class="text-warning fw-bold m-0">
+                <i class="fa-solid fa-barcode-read me-2"></i>TRẠM ĐÓNG GÓI TỰ ĐỘNG
+            </h2>
+            <span class="badge bg-success status-badge pulse-green" id="networkStatus">
+                <i class="fa-solid fa-wifi me-2"></i>KẾT NỐI SERVER ONLINE
+            </span>
+        </div>
+
+        <div class="row g-4">
+            <!-- Cột trái: Bộ điều khiển súng quét và xử lý trừ tồn kho -->
+            <div class="col-lg-5">
+                <div class="card card-custom shadow p-4">
+                    <h5 class="text-white border-bottom border-secondary pb-2 mb-3">
+                        <i class="fa-solid fa-gun me-2 text-warning"></i>Thao tác quét Barcode
+                    </h5>
+
+                    <!-- Giả lập hành động bấm súng quét -->
+                    <div class="mb-4">
+                        <label class="form-label text-secondary fw-semibold">Quét mã vạch sản phẩm (Mã ID):</label>
+                        <div class="input-group">
+                            <input type="number" id="barcodeInput" class="form-control text-center fs-4 fw-bold bg-dark text-warning border-secondary" value="1" placeholder="Nhập ID...">
+                            <button class="btn btn-warning px-4 fw-bold fs-5" onclick="scanProduct()">
+                                <i class="fa-solid fa-volume-high me-1"></i> TÍT!
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Vùng kết quả sản phẩm quét được -->
+                    <div id="productInfoArea" class="p-3 rounded bg-dark border border-secondary mb-3 text-center" style="display: none;">
+                        <h4 class="text-info fw-bold mb-1" id="prodName">Tên sản phẩm</h4>
+                        <div class="my-3">
+                            <span class="text-secondary fs-6 d-block">TỒN KHO TRÊN HỆ THỐNG</span>
+                            <span class="badge bg-primary fs-2 py-2 px-4 mt-1" id="prodStock">0</span>
+                        </div>
+
+                        <!-- Nút bấm giả lập đóng gói xuất kho -->
+                        <button class="btn btn-danger btn-lg w-100 fw-bold fs-5 py-3 shadow" id="btnExport" onclick="exportOneItem()">
+                            <i class="fa-solid fa-box-open me-2"></i>ĐÓNG GÓI & XUẤT KHO (-1)
+                        </button>
+                    </div>
+
+                    <!-- Khu vực thông báo lỗi -->
+                    <div id="errorMessage" class="alert alert-danger text-center" style="display: none;"></div>
+                </div>
+            </div>
+
+            <!-- Cột phải: Bảng lịch sử vận hành (Audit Trail) thời gian thực -->
+            <div class="col-lg-7">
+                <div class="card card-custom shadow p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary">
+                        <h5 class="text-white m-0">
+                            <i class="fa-solid fa-clock-rotate-left me-2 text-info"></i>Lịch sử xuất/nhập kho (Real-time Audit Logs)
+                        </h5>
+                        <button class="btn btn-sm btn-outline-info" onclick="loadAuditLogs()">
+                            <i class="fa-solid fa-rotate"></i> Làm mới
+                        </button>
+                    </div>
+
+                    <!-- Bảng hiển thị danh sách nhật ký -->
+                    <div class="table-responsive" style="max-height: 400px;">
+                        <table class="table table-dark table-striped table-hover table-dark-custom m-0 align-middle">
+                            <thead>
+                                <tr class="text-center">
+                                    <th>Thời Gian</th>
+                                    <th>Mã SP</th>
+                                    <th>Tồn Cũ</th>
+                                    <th>Tồn Mới</th>
+                                    <th>Trạm Thực Hiện</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logTableBody">
+                                <!-- Dữ liệu nhật ký sẽ được render bằng JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script xử lý logic liên kết API -->
+    <script>
+        let currentProduct = null;
+        const apiBaseUrl = '/api/productsapi';
+
+        // CẤU HÌNH BẢO MẬT & ĐỊNH DANH TRẠM GÁC CHO NHÀ MÁY
+        const apiKey = 'FactorySecretKey123';
+        const changerStation = 'Tram_Quet_DongGoi_PhongA';
+
+        // Tự động tải danh sách nhật ký hệ thống ngay khi mở giao diện
+        window.onload = function () {
+            loadAuditLogs();
+        };
+
+        // 1. HÀM QUÉT BARCODE: Lấy thông tin chi tiết sản phẩm theo ID
+        function scanProduct() {
+            const id = document.getElementById('barcodeInput').value;
+            const infoArea = document.getElementById('productInfoArea');
+            const errArea = document.getElementById('errorMessage');
+
+            errArea.style.display = 'none';
+            infoArea.style.display = 'none';
+
+            if (!id || id <= 0) {
+                showError("Vui lòng nhập mã ID sản phẩm hợp lệ!");
+                return;
+            }
+
+            fetch(`${apiBaseUrl}/${id}`)
+                .then(res => {
+                    if (!res.ok) throw new Error("Mã vạch này không tồn tại trên hệ thống nhà máy!");
+                    return res.json();
+                })
+                .then(product => {
+                    currentProduct = product;
+                    document.getElementById('prodName').innerText = product.productName;
+                    document.getElementById('prodStock').innerText = product.unitsInStock ?? 0;
+                    infoArea.style.display = 'block';
+                })
+                .catch(err => {
+                    showError(err.message);
+                });
+        }
+
+        // 2. HÀM ĐÓNG GÓI & TRỪ KHO: PUT cập nhật kho (Gửi kèm API Key và Tên Trạm)
+        function exportOneItem() {
+            if (!currentProduct) return;
+
+            // Xác định chính xác thuộc tính của ID (do Scaffold có thể đổi hoa/thường)
+            const prodId = currentProduct.productID || currentProduct.productId;
+            const oldStock = currentProduct.unitsInStock ?? 0;
+            const newStock = oldStock - 1;
+
+            // Kiểm soát Validation ở Client trước khi gửi tín hiệu đi
+            if (newStock < 0) {
+                alert("Lỗi vận hành: Số lượng tồn kho đã chạm mức 0, không thể đóng gói thêm!");
+                return;
+            }
+
+            // Gọi API cập nhật tồn kho có dán nhãn bộ lọc bảo mật ApiKey ở Server
+            fetch(`${apiBaseUrl}/update-stock/${prodId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-API-KEY': apiKey,                // MẢNH GHÉP 2: KHÓA BẢO MẬT TRÁNH XÂM NHẬP LẠ
+                    'X-CHANGER-STATION': changerStation // MẢNH GHÉP 1: TÊN TRẠM VẬN HÀNH ĐỂ LƯU NHẬT KÝ
+                },
+                body: JSON.stringify(newStock)
+            })
+                .then(res => {
+                    if (res.ok) {
+                        return res.json();
+                    } else {
+                        return res.json().then(errData => {
+                            throw new Error(errData.message || "Lỗi cập nhật dữ liệu!");
+                        });
+                    }
+                })
+                .then(response => {
+                    // Cập nhật số liệu tức thời trên màn hình hiện tại
+                    currentProduct.unitsInStock = newStock;
+                    document.getElementById('prodStock').innerText = newStock;
+
+                    // Đồng bộ và tải lại bảng nhật ký hoạt động thời gian thực ở bên phải
+                    loadAuditLogs();
+                })
+                .catch(err => {
+                    alert(err.message);
+                });
+        }
+
+        // 3. TẢI BẢNG NHẬT KÝ (AUDIT TRAIL): Hiển thị 15 giao dịch kho gần nhất
+        function loadAuditLogs() {
+            const tableBody = document.getElementById('logTableBody');
+
+            fetch(`${apiBaseUrl}/logs`)
+                .then(res => res.json())
+                .then(logs => {
+                    tableBody.innerHTML = '';
+                    if (!logs || logs.length === 0) {
+                        tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-secondary py-3">Chưa có giao dịch kho nào được ghi nhận.</td></tr>';
+                        return;
+                    }
+
+                    logs.forEach(log => {
+                        const row = `
+                                <tr class="text-center">
+                                    <td class="text-secondary small">${log.timestamp}</td>
+                                    <td><span class="badge bg-warning text-dark fw-bold">ID: ${log.productId}</span></td>
+                                    <td class="text-danger">${log.oldStock}</td>
+                                    <td class="text-success fw-bold">${log.newStock}</td>
+                                    <td class="text-info">${log.changer}</td>
+                                </tr>
+                            `;
+                        tableBody.innerHTML += row;
+                    });
+                })
+                .catch(err => {
+                    console.error("Không thể kết nối lấy lịch sử nhật ký:", err);
+                });
+        }
+
+        // Hiển thị khung thông báo lỗi cho người dùng dưới xưởng nhìn thấy
+        function showError(msg) {
+            const errArea = document.getElementById('errorMessage');
+            errArea.innerText = msg;
+            errArea.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

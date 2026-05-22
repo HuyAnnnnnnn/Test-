@@ -1,0 +1,14 @@
+## BỎ QUA CÁC THƯ MỤC CÁ NHÂN VÀ TẠM THỜI CỦA VISUAL STUDIO
+.vs/
+.vsidx
+*.sln.docstates
+*.suo
+*.user
+
+## BỎ QUA THƯ MỤC BIÊN DỊCH CỦA C# (BIN VÀ OBJ)
+[Bb]in/
+[Oo]bj/
+
+## BỎ QUA CÁC THƯ MỤC LIÊN QUAN ĐẾN THƯ VIỆC KHÁC
+.idea/
+.vscode/

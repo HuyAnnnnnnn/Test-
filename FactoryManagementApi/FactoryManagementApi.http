@@ -1,0 +1,6 @@
+@FactoryManagementApi_HostAddress = http://localhost:5005
+
+GET {{FactoryManagementApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
